@@ -61,7 +61,7 @@ export default async function RootLayout({
   )
 }
 
-const links = [{ name: "github", url: "https://github.com/JHSeo-git/TMT/issues" }]
+const links = [{ name: "github", url: "https://github.com/JHSeo-git/TMT" }]
 
 function Footer() {
   return (

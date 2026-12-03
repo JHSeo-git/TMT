@@ -4,6 +4,10 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-03 - Footer GitHub link opens the repository
+
+- The footer's `github` link now goes to the repository home page instead of its issues tab.
+
 ## 2026-11-26 - Editorial typography hero image for the README
 
 - Replaced `docs/images/hero.jpg` with a centered editorial serif `TMT` wordmark and vermilion proofreader's edit (“One acronym, ~~one~~ too many meanings.”) on warm archival paper, cutting the file size from 152 KB to 47 KB at 1600×720.
