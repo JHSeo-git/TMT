@@ -4,6 +4,11 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-03 - Dependencies move to their latest compatible stable versions
+
+- Updated Next.js and its ESLint config to 16.5.0, along with Fumadocs 16.19.9, `lucide-react` 1.86.0, Octokit 5.0.7, `shadcn` 4.23.1, PostCSS 8.5.34, and `eslint-config-prettier` 10.1.9.
+- Kept ESLint 9, TypeScript 6.0, and KaTeX 0.16: the React, import, and jsx-a11y ESLint plugins still stop at ESLint 9, `typescript-eslint` requires TypeScript below 6.1, and `rehype-katex` still depends on KaTeX 0.16.
+
 ## 2026-12-03 - Footer GitHub link opens the repository
 
 - The footer's `github` link now goes to the repository home page instead of its issues tab.
