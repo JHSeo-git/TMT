@@ -4,6 +4,13 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-06 - Item attachments load straight from GitHub's storage
+
+- `/api/github-asset` used to stream every image and video in an item through a Vercel function, and its `Cache-Control: public, max-age=3600` never reached the CDN, which caches a function response only with `s-maxage`. Every view and every crawl moved the whole file through the origin, and across 1,227 attachments (680 MB) that exhausted the account's 10 GB Fast Origin Transfer quota and paused every project on it.
+- The route now answers with GitHub's own `302` to a signed storage URL, so the browser fetches the bytes from GitHub and only the redirect passes through Vercel. The redirect is cached at the CDN for 120 seconds and never in the browser, because the signed URL expires after 300.
+- The route accepts only `https://github.com/user-attachments/assets/` URLs. It used to forward `GITHUB_TOKEN` to whatever URL it was given.
+- A video watched for more than five minutes and then seeked may fail until the page is reloaded, because the signed URL has expired. Moving attachments to Cloudflare R2 is the planned follow-up that removes this.
+
 ## 2026-12-03 - Dependencies move to their latest compatible stable versions
 
 - Updated Next.js and its ESLint config to 16.5.0, along with Fumadocs 16.19.9, `lucide-react` 1.86.0, Octokit 5.0.7, `shadcn` 4.23.1, PostCSS 8.5.34, and `eslint-config-prettier` 10.1.9.
