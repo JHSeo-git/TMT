@@ -16,7 +16,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "search-index": "bun run scripts/generate-search-index.ts",
-    "start": "next start"
+    "start": "next start",
+    "upload": "bun run scripts/upload.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
