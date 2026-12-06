@@ -7,7 +7,7 @@
  * Items keep their attachments in R2 rather than in GitHub's issue editor: TMT-items is private,
  * so github.com/user-attachments serves its files to members only, and the build refuses a
  * published body that still points there. Each file gets a fresh UUID key, so a URL never changes
- * content and the `assets.seonest.net` cache rule can keep it for a year.
+ * content and the `tmt-assets.seonest.net` cache rule can keep it for a year.
  *
  * Needs the Cloudflare CLI (`cf`) logged in to the account that owns the bucket (`cf auth login`).
  */
@@ -17,7 +17,7 @@ import { stat } from "node:fs/promises"
 import path from "node:path"
 
 const BUCKET = "tmt-assets"
-const PUBLIC_BASE = "https://assets.seonest.net"
+const PUBLIC_BASE = "https://tmt-assets.seonest.net"
 
 const CONTENT_TYPES: Record<string, string> = {
   png: "image/png",
