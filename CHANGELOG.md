@@ -4,6 +4,13 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-06 - Item attachments move to Cloudflare R2
+
+- Every image and video in an item now comes from the `tmt-assets` R2 bucket at `tmt-assets.seonest.net`, cached at Cloudflare's edge and in the browser for a year. 1,234 files (685 MB) moved out of `github.com/user-attachments`, and the 232 issue bodies that linked them were rewritten with nothing changed but the URLs, which also moves each item's "Last updated on" to today.
+- `/api/github-asset` and the two rehype plugins that pointed attachments at it are gone. The site no longer fetches attachments at all, so it needs no GitHub token for them, and Vercel serves none of their bytes.
+- Images now carry `width` and `height`: `remarkImage` can read sizes from public R2 URLs at build time, where the private GitHub ones were skipped, so pages no longer shift as images load.
+- New attachments go up with `bun run upload <file...>`, which prints the Markdown or `<video>` tag to paste. The build fails, naming the items, if a published body still links to `github.com/user-attachments`, which is where a file dropped into the issue editor ends up.
+
 ## 2026-12-06 - Item attachments load straight from GitHub's storage
 
 - `/api/github-asset` used to stream every image and video in an item through a Vercel function, and its `Cache-Control: public, max-age=3600` never reached the CDN, which caches a function response only with `s-maxage`. Every view and every crawl moved the whole file through the origin, and across 1,227 attachments (680 MB) that exhausted the account's 10 GB Fast Origin Transfer quota and paused every project on it.

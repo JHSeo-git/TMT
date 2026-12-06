@@ -24,6 +24,8 @@ export const config = {
   repo,
 }
 
+const GITHUB_ATTACHMENT_URL = "https://github.com/user-attachments/"
+
 const octokit = new Octokit({
   auth,
 })
@@ -114,6 +116,17 @@ async function fetchAllPublishedItems(): Promise<Item[]> {
     throw new Error("no published items: check GITHUB_TOKEN, GITHUB_REPO, and the publish gate")
   }
 
+  // Attachments live in R2 (`bun run upload`). A file dropped into the issue editor lands on
+  // github.com/user-attachments instead, which a private repository serves to no one but its
+  // members, so the site would show it broken. Fail here rather than deploy that.
+  const stray = items.filter((item) => item.body?.includes(GITHUB_ATTACHMENT_URL))
+  if (stray.length > 0) {
+    throw new Error(
+      `GitHub attachment URLs in ${stray.map((item) => `#${item.number}`).join(", ")}: ` +
+        "upload the files with `bun run upload` and replace the URLs"
+    )
+  }
+
   return items
 }
 
@@ -171,9 +184,3 @@ export async function getIssueByNo(issueNo: number) {
     issueUrl: issue.html_url,
   }
 }
-
-export function resolveAssetUrl(path: string) {
-  return `/api/github-asset?url=${encodeURIComponent(path)}`
-}
-
-export const GITHUB_ASSET_URL_PREFIX = "https://github.com/user-attachments/assets"

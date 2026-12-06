@@ -5,10 +5,7 @@ import recmaMdxHtmlOverride from "recma-mdx-html-override"
 import rehypeKatex from "rehype-katex"
 import remarkMath from "remark-math"
 
-import { GITHUB_ASSET_URL_PREFIX, resolveAssetUrl } from "@/lib/github"
 import { rehypeCodeOptions } from "@/lib/rehype-code-options"
-import rehypeGhImage from "@/lib/rehype-gh-image"
-import rehypeGhVideo from "@/lib/rehype-gh-video"
 import { cn } from "@/lib/utils"
 
 import { Zoom } from "./zoom"
@@ -104,15 +101,10 @@ export const components = {
     loading = "lazy",
     ...props
   }: React.ImgHTMLAttributes<HTMLImageElement>) => {
-    const imageSrc =
-      typeof src === "string" && src.startsWith(GITHUB_ASSET_URL_PREFIX)
-        ? resolveAssetUrl(src)
-        : src
-
     return (
       <Zoom wrapElement="span">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={cn(className)} alt={alt} src={imageSrc} loading={loading} {...props} />
+        <img className={cn(className)} alt={alt} src={src} loading={loading} {...props} />
       </Zoom>
     )
   },
@@ -164,7 +156,7 @@ export const compiler = createCompiler({
     [remarkImage, { onError: "ignore" }],
   ],
   // KaTeX must render math fences before the preset's syntax highlighter sees them.
-  rehypePlugins: (v) => [rehypeKatex, rehypeGhImage, rehypeGhVideo, ...v],
+  rehypePlugins: (v) => [rehypeKatex, ...v],
   recmaPlugins: [
     [
       recmaMdxHtmlOverride,
