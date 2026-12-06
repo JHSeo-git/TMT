@@ -23,6 +23,9 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
 })
 
+// GitHub requests opt out of the Data Cache (see `lib/github.ts`); this keeps pages prerendered.
+export const dynamic = "force-static"
+
 export const metadata: Metadata = {
   title: {
     default: "TMT",
