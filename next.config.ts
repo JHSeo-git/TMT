@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
    * output out of the directories this repository maintains by hand.
    */
   agentRules: false,
+
+  experimental: {
+    // Next 16.5's `next dev` also manages upgrade reminders in `AGENTS.md`; same reasoning as above.
+    agentUpgrade: false,
+  },
 }
 
 export default nextConfig
