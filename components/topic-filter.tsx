@@ -3,7 +3,6 @@
 import * as React from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { Ellipsis } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -22,7 +21,8 @@ interface TopicFilterProps {
 const ALL: TopicOption = { slug: "", name: "all" }
 
 /**
- * The topic filter above the list: one line, and whatever does not fit goes behind `…`.
+ * The topic filter above the list: one line, and whatever does not fit goes behind `···`, the way
+ * claude.dev's category tabs do.
  *
  * The rows themselves are server-rendered and filtered by CSS on `data-topic` (see `app/page.tsx`),
  * so this component only reads `?topic=` and mirrors it onto the list element. That keeps the list
@@ -47,13 +47,16 @@ export function TopicFilter({ topics, listId }: TopicFilterProps) {
 
   const options = [ALL, ...topics]
   const rowRef = React.useRef<HTMLDivElement>(null)
-  const wrapped = useWrappedSlugs(rowRef, active)
+  const { wrapped, moreLeft } = useWrapped(rowRef, active)
   const overflow = options.filter((option) => wrapped.includes(option.slug))
 
   return (
-    <nav aria-label="Topics" className="mt-6 flex items-center gap-x-4">
-      {/* One line tall: options that wrap past it are clipped here and listed behind `…`. */}
-      <div ref={rowRef} className="flex h-4 min-w-0 flex-1 flex-wrap gap-x-4 overflow-hidden">
+    <nav aria-label="Topics" className="relative mt-6">
+      {/*
+       * One line tall: options that wrap past it are clipped here and listed behind `···`. The
+       * right padding keeps room for `···`, which sits right after the last option that fits.
+       */}
+      <div ref={rowRef} className="flex h-4 flex-wrap gap-x-4 overflow-hidden pr-8">
         {options.map((option) => (
           <TopicLink
             key={option.slug}
@@ -71,34 +74,37 @@ export function TopicFilter({ topics, listId }: TopicFilterProps) {
         ))}
       </div>
 
-      <Popover>
-        <PopoverTrigger
-          aria-label="More topics"
-          // `invisible` rather than unmounted: the row's width must not depend on what it holds.
-          className={cn(
-            "text-foreground/45 hover:text-foreground data-popup-open:text-foreground -mx-1 flex h-4 shrink-0 items-center px-1 transition-colors hover:transition-none",
-            overflow.some((option) => option.slug === active) && "text-foreground",
-            overflow.length === 0 && "invisible"
-          )}
-        >
-          <Ellipsis className="size-4" />
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-auto min-w-36 gap-0 p-1">
-          {overflow.map((option) => (
-            <TopicLink
-              key={option.slug}
-              option={option}
-              active={option.slug === active}
-              className={cn(
-                "hover:bg-muted rounded-sm px-2 py-1.5 text-xs",
-                option.slug === active
-                  ? "text-foreground font-semibold"
-                  : "text-foreground/60 hover:text-foreground"
-              )}
-            />
-          ))}
-        </PopoverContent>
-      </Popover>
+      {overflow.length > 0 && (
+        <Popover>
+          <PopoverTrigger
+            aria-label="More topics"
+            style={{ left: moreLeft }}
+            className={cn(
+              "data-popup-open:text-foreground absolute top-0 text-xs leading-4 tracking-widest transition-colors hover:transition-none",
+              overflow.some((option) => option.slug === active)
+                ? "text-foreground font-semibold"
+                : "text-foreground/45 hover:text-foreground"
+            )}
+          >
+            ···
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-auto min-w-36 gap-0 p-1">
+            {overflow.map((option) => (
+              <TopicLink
+                key={option.slug}
+                option={option}
+                active={option.slug === active}
+                className={cn(
+                  "hover:bg-muted rounded-sm px-2 py-1.5 text-xs",
+                  option.slug === active
+                    ? "text-foreground font-semibold"
+                    : "text-foreground/60 hover:text-foreground"
+                )}
+              />
+            ))}
+          </PopoverContent>
+        </Popover>
+      )}
     </nav>
   )
 }
@@ -128,14 +134,18 @@ function TopicLink({
 }
 
 /**
- * The options the row has wrapped onto a second line, which its fixed height clips. The browser
- * already did the layout, so this only reads where each option landed — no widths are summed.
+ * The options the row has wrapped onto a second line, which its fixed height clips, and where `···`
+ * goes: one gap after the last option still on the first line. The browser already did the layout,
+ * so this only reads where each option landed — no widths are summed.
  *
  * Re-read when the row resizes, when web fonts finish loading (they change every width without
  * resizing the row), and when the active option changes (bold is wider).
  */
-function useWrappedSlugs(rowRef: React.RefObject<HTMLDivElement | null>, active: string) {
-  const [wrapped, setWrapped] = React.useState<string[]>([])
+function useWrapped(rowRef: React.RefObject<HTMLDivElement | null>, active: string) {
+  const [state, setState] = React.useState<{ wrapped: string[]; moreLeft: number }>({
+    wrapped: [],
+    moreLeft: 0,
+  })
 
   React.useLayoutEffect(() => {
     const row = rowRef.current
@@ -146,10 +156,19 @@ function useWrappedSlugs(rowRef: React.RefObject<HTMLDivElement | null>, active:
     const update = () => {
       const links = Array.from(row.children) as HTMLElement[]
       const firstLine = links[0]?.offsetTop ?? 0
-      const next = links
+      const visible = links.filter((link) => link.offsetTop === firstLine)
+      const last = visible[visible.length - 1]
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0
+      const wrapped = links
         .filter((link) => link.offsetTop > firstLine)
         .map((link) => link.dataset.slug ?? "")
-      setWrapped((previous) => (previous.join() === next.join() ? previous : next))
+      const moreLeft = last ? last.offsetLeft + last.offsetWidth + gap : 0
+
+      setState((previous) =>
+        previous.wrapped.join() === wrapped.join() && previous.moreLeft === moreLeft
+          ? previous
+          : { wrapped, moreLeft }
+      )
     }
 
     update()
@@ -159,5 +178,5 @@ function useWrappedSlugs(rowRef: React.RefObject<HTMLDivElement | null>, active:
     return () => observer.disconnect()
   }, [rowRef, active])
 
-  return wrapped
+  return state
 }
