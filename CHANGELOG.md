@@ -11,6 +11,11 @@ summary: Timeline of changes to the TMT site and its item archive.
 - An item's breadcrumb names its topics after `TMT` — `TMT / frontend · work` — and each links to the list filtered by it. Rows in the list still show only a title and a date.
 - The list stays a static page. Rows are server-rendered with their topics in `data-topics` and filtered by CSS against `<html data-topic>`, so the client receives no item data for this. A one-line script at the top of the root layout's body sets that attribute from `?topic=` before the rows parse, and only for a known topic, so an arbitrary query string never reaches the CSS; the filter component keeps it in step on client-side navigation.
 
+## 2026-12-06 - Edited items reach the site on the next build
+
+- An edited item could keep showing its old body after a redeploy. Next stored every GitHub API response fetched while prerendering in its Data Cache with no expiry, keyed by URL and headers, and the next build read it back; only a new token, which changes the headers, made it fetch again. A local build after the attachment domain change still rendered the previous URLs until the cache was cleared.
+- GitHub requests now opt out of that cache with `cache: "no-store"`, and the root layout sets `dynamic = "force-static"` so pages stay prerendered: `/` and all item pages are still static, and an item published after a build still renders on its first request.
+
 ## 2026-12-06 - Item attachments move to Cloudflare R2
 
 - Every image and video in an item now comes from the `tmt-assets` R2 bucket at `tmt-assets.seonest.net`, cached at Cloudflare's edge and in the browser for a year. 1,234 files (685 MB) moved out of `github.com/user-attachments`, and the 232 issue bodies that linked them were rewritten with nothing changed but the URLs, which also moves each item's "Last updated on" to today.

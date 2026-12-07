@@ -26,8 +26,19 @@ export const config = {
 
 const GITHUB_ATTACHMENT_URL = "https://github.com/user-attachments/"
 
+/**
+ * Next stores every uncached `fetch` made while prerendering in its Data Cache with no expiry, keyed
+ * by URL and headers, and the next build reads it back. Octokit fetches through the global `fetch`,
+ * so an edited item kept its old body until the token changed the key. `no-store` keeps GitHub
+ * responses out of that cache; `dynamic = "force-static"` in `app/layout.tsx` keeps the pages
+ * prerendered anyway, so each build fetches fresh and still ships static HTML.
+ */
 const octokit = new Octokit({
   auth,
+  request: {
+    fetch: (url: RequestInfo | URL, init?: RequestInit) =>
+      fetch(url, { ...init, cache: "no-store" }),
+  },
 })
 
 type RestIssueLabels = Awaited<ReturnType<Octokit["rest"]["issues"]["get"]>>["data"]["labels"]
