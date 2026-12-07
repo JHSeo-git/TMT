@@ -6,8 +6,8 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 ## 2026-12-07 - Filter the list by topic
 
-- The list has a topic filter under its heading: `all` and the nine topics, each with its item count, largest first, in the same small muted register as the year headings. Choosing one sets `?topic=` and hides the other rows and any year left empty, so a filtered list can be linked and the back button undoes it.
-- The filter keeps to one line. Topics that do not fit wait behind `…`, which opens them as a list; on a phone that is everything after `agent tools`. When the chosen topic is behind it, `…` darkens to say so.
+- The list has a topic filter under its heading: `all` and the nine topics, largest first, in the same small muted register as the year headings. Choosing one sets `?topic=` and hides the other rows and any year left empty, so a filtered list can be linked and the back button undoes it.
+- The filter keeps to one line: whatever wraps past it is clipped, and `…` at the end opens every topic as a list, so a phone reaches the ones its line cannot show. Clipping rather than measuring which topics fit keeps the filter free of layout code.
 - An item's breadcrumb names its topics after `TMT` — `TMT / frontend · work` — and each links to the list filtered by it. Rows in the list still show only a title and a date.
 - The list stays a static page. Rows are server-rendered with their topics in `data-topics` and filtered by CSS against `data-topic` on the list, so the client receives no item data for this and the filter itself is the only new client code.
 

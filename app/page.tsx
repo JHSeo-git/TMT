@@ -32,7 +32,7 @@ export default async function Page() {
       </div>
       {/* `useSearchParams` makes the filter client-only on a static page; the box holds its line. */}
       <Suspense fallback={<div className="mt-6 h-4" />}>
-        <TopicFilter topics={topics} total={items.length} listId={LIST_ID} />
+        <TopicFilter topics={topics} listId={LIST_ID} />
       </Suspense>
       <style>{topicFilterCss(topics)}</style>
       <article id={LIST_ID}>
@@ -66,12 +66,12 @@ export default async function Page() {
 /** Topics that carry at least one item, the largest first. */
 function topicOptions(items: Item[]): TopicOption[] {
   return TOPIC_LABELS.map((label) => ({
-    slug: topicSlug(label),
-    name: topicDisplayName(label),
+    label,
     count: items.filter((item) => item.topics.includes(label)).length,
   }))
-    .filter((topic) => topic.count > 0)
+    .filter(({ count }) => count > 0)
     .sort((a, b) => b.count - a.count)
+    .map(({ label }) => ({ slug: topicSlug(label), name: topicDisplayName(label) }))
 }
 
 function itemTopicSlugs(item: Item): string {
