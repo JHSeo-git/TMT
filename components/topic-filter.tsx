@@ -14,8 +14,6 @@ export interface TopicOption {
 
 interface TopicFilterProps {
   topics: TopicOption[]
-  /** The element whose `data-topic` the list's CSS filters on. */
-  listId: string
 }
 
 const ALL: TopicOption = { slug: "", name: "all" }
@@ -24,39 +22,48 @@ const ALL: TopicOption = { slug: "", name: "all" }
  * The topic filter above the list: one line, and whatever does not fit goes behind `···`, the way
  * claude.dev's category tabs do.
  *
- * The rows themselves are server-rendered and filtered by CSS on `data-topic` (see `app/page.tsx`),
- * so this component only reads `?topic=` and mirrors it onto the list element. That keeps the list
+ * The rows themselves are server-rendered and filtered by CSS on `<html data-topic>` (see
+ * `lib/topic-filter.ts`), so this component only reads `?topic=` and mirrors it there. That keeps the list
  * out of the client bundle and the page static.
  */
-export function TopicFilter({ topics, listId }: TopicFilterProps) {
+export function TopicFilter({ topics }: TopicFilterProps) {
   const searchParams = useSearchParams()
   const requested = searchParams.get("topic") ?? ""
   const active = topics.some((topic) => topic.slug === requested) ? requested : ""
 
-  React.useEffect(() => {
-    const list = document.getElementById(listId)
-    if (!list) {
-      return
-    }
+  // `TOPIC_FROM_URL_SCRIPT` already applied `?topic=` on a full load; this keeps it in step with
+  // client-side navigation, before paint so the unfiltered list never shows.
+  React.useLayoutEffect(() => {
+    const root = document.documentElement
     if (active) {
-      list.dataset.topic = active
+      root.dataset.topic = active
     } else {
-      delete list.dataset.topic
+      delete root.dataset.topic
     }
-  }, [active, listId])
+    return () => {
+      delete root.dataset.topic
+    }
+  }, [active])
 
   const options = [ALL, ...topics]
   const rowRef = React.useRef<HTMLDivElement>(null)
   const { wrapped, moreLeft } = useWrapped(rowRef, active)
   const overflow = options.filter((option) => wrapped.includes(option.slug))
+  const hiddenActive = overflow.find((option) => option.slug === active)
+  // Controlled because choosing a topic only changes `?topic=`, which does not remount the filter.
+  const [menuOpen, setMenuOpen] = React.useState(false)
 
   return (
     <nav aria-label="Topics" className="relative mt-6">
       {/*
-       * One line tall: options that wrap past it are clipped here and listed behind `···`. The
-       * right padding keeps room for `···`, which sits right after the last option that fits.
+       * One line tall: options that wrap past it are clipped here and listed behind `···`, which
+       * sits right after the last option that fits. The right padding that makes room for it is
+       * added only once something wraps: it can only wrap more, so this settles in one pass.
        */}
-      <div ref={rowRef} className="flex h-4 flex-wrap gap-x-4 overflow-hidden pr-8">
+      <div
+        ref={rowRef}
+        className={cn("flex h-4 flex-wrap gap-x-4 overflow-hidden", overflow.length > 0 && "pr-8")}
+      >
         {options.map((option) => (
           <TopicLink
             key={option.slug}
@@ -75,13 +82,13 @@ export function TopicFilter({ topics, listId }: TopicFilterProps) {
       </div>
 
       {overflow.length > 0 && (
-        <Popover>
+        <Popover open={menuOpen} onOpenChange={setMenuOpen}>
           <PopoverTrigger
-            aria-label="More topics"
+            aria-label={hiddenActive ? `More topics, ${hiddenActive.name} selected` : "More topics"}
             style={{ left: moreLeft }}
             className={cn(
               "data-popup-open:text-foreground absolute top-0 text-xs leading-4 tracking-widest transition-colors hover:transition-none",
-              overflow.some((option) => option.slug === active)
+              hiddenActive
                 ? "text-foreground font-semibold"
                 : "text-foreground/45 hover:text-foreground"
             )}
@@ -94,6 +101,7 @@ export function TopicFilter({ topics, listId }: TopicFilterProps) {
                 key={option.slug}
                 option={option}
                 active={option.slug === active}
+                onClick={() => setMenuOpen(false)}
                 className={cn(
                   "hover:bg-muted rounded-sm px-2 py-1.5 text-xs",
                   option.slug === active

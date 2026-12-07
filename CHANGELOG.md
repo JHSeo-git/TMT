@@ -6,10 +6,10 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 ## 2026-12-07 - Filter the list by topic
 
-- The list has a topic filter under its heading: `all` and the nine topics, largest first, in the same small muted register as the year headings. Choosing one sets `?topic=` and hides the other rows and any year left empty, so a filtered list can be linked and the back button undoes it.
-- The filter keeps to one line, the way claude.dev's category tabs do. Topics that wrap past it are clipped and wait behind `···`, which sits right after the last topic that fits, opens the rest as a list, and appears only when something is clipped; on a phone that is everything after `context`. Unlike claude.dev, `···` darkens when the chosen topic is behind it. Which topics wrapped is read from where the browser laid them out rather than by summing widths.
+- The list has a topic filter under its heading: `all` and the nine topics, largest first, in the same small muted register as the year headings. Choosing one sets `?topic=` and hides the other rows and any year left empty, so a filtered list can be linked and the back button undoes it. A filtered link applies before the list first paints; without JavaScript the filter does not render and the list shows every item.
+- The filter keeps to one line, the way claude.dev's category tabs do. Topics that wrap past it are clipped and wait behind `···`, which sits right after the last topic that fits, opens the rest as a list, and appears only when something is clipped; on a phone that is everything after `context`. Unlike claude.dev, `···` darkens when the chosen topic is behind it, and its label names that topic for screen readers. Choosing a topic from the list closes it. Which topics wrapped is read from where the browser laid them out rather than by summing widths.
 - An item's breadcrumb names its topics after `TMT` — `TMT / frontend · work` — and each links to the list filtered by it. Rows in the list still show only a title and a date.
-- The list stays a static page. Rows are server-rendered with their topics in `data-topics` and filtered by CSS against `data-topic` on the list, so the client receives no item data for this and the filter itself is the only new client code.
+- The list stays a static page. Rows are server-rendered with their topics in `data-topics` and filtered by CSS against `<html data-topic>`, so the client receives no item data for this. A one-line script at the top of the root layout's body sets that attribute from `?topic=` before the rows parse, and only for a known topic, so an arbitrary query string never reaches the CSS; the filter component keeps it in step on client-side navigation.
 
 ## 2026-12-06 - Item attachments move to Cloudflare R2
 
