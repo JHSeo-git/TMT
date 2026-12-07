@@ -4,6 +4,10 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-07 - A filtered link marks its own topic
+
+- Opening a filtered link such as `/?topic=agent-tools` filtered the rows but marked `all` as the chosen topic. The root layout's `force-static`, added the same day to keep GitHub responses out of the Data Cache, also made the filter prerender with empty search params, so the static HTML carried `all` as active, and hydration does not correct a mismatched attribute. The filter now renders only after hydration, from the real URL, in a placeholder of the same height until then; the rows were never affected because a script filters them before they parse.
+
 ## 2026-12-07 - Filter the list by topic
 
 - The list has a topic filter under its heading: `all` and the nine topics, largest first, in the same small muted register as the year headings. Choosing one sets `?topic=` and hides the other rows and any year left empty, so a filtered list can be linked and the back button undoes it. A filtered link applies before the list first paints; without JavaScript the filter does not render and the list shows every item.
