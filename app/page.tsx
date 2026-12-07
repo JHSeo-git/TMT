@@ -1,12 +1,17 @@
+import { Suspense } from "react"
 import { Link } from "next-view-transitions"
 
 import { config, getAllPublishedItems, type Item } from "@/lib/github"
+import { isKnownTopic, TOPIC_LABELS, topicDisplayName, topicSlug } from "@/lib/labels"
+import { TOPIC_FILTER_CSS, TOPIC_LIST_ID } from "@/lib/topic-filter"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { SearchTrigger } from "@/components/search-palette"
+import { TopicFilter, type TopicOption } from "@/components/topic-filter"
 
 export default async function Page() {
   const items = await getAllPublishedItems()
+  const topics = topicOptions(items)
 
   return (
     <>
@@ -24,7 +29,12 @@ export default async function Page() {
           </a>
         </div>
       </div>
-      <article>
+      {/* `useSearchParams` makes the filter client-only on a static page; the box holds its line. */}
+      <Suspense fallback={<div className="mt-6 h-4" />}>
+        <TopicFilter topics={topics} />
+      </Suspense>
+      <style>{TOPIC_FILTER_CSS}</style>
+      <article id={TOPIC_LIST_ID}>
         {groupByYear(items).map(([year, yearItems]) => (
           <section key={year} className="mt-8">
             <h2 className="text-foreground/40 border-border m-0 border-b pb-1 text-xs font-medium tracking-widest tabular-nums">
@@ -32,7 +42,7 @@ export default async function Page() {
             </h2>
             <ul className="mt-2">
               {yearItems.map((item) => (
-                <li key={item.id}>
+                <li key={item.id} data-topics={itemTopicSlugs(item)}>
                   <Link href={`/i/${item.number}`} className="group flex items-center gap-1 py-1.5">
                     <span className="text-sm text-slate-700 group-hover:text-slate-900">
                       {item.title}
@@ -50,6 +60,21 @@ export default async function Page() {
       </article>
     </>
   )
+}
+
+/** Topics that carry at least one item, the largest first. */
+function topicOptions(items: Item[]): TopicOption[] {
+  return TOPIC_LABELS.map((label) => ({
+    label,
+    count: items.filter((item) => item.topics.includes(label)).length,
+  }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count)
+    .map(({ label }) => ({ slug: topicSlug(label), name: topicDisplayName(label) }))
+}
+
+function itemTopicSlugs(item: Item): string {
+  return item.topics.filter(isKnownTopic).map(topicSlug).join(" ")
 }
 
 /** Items arrive newest first, so grouping in encounter order already yields years descending. */

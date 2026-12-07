@@ -43,6 +43,10 @@ soon after, so the site now renders no label at all and that mapping is dormant.
 the topic set is derived from it, and because the display names are the intended presentation if
 labels return to the UI.
 
+Labels returned on 2026-12-07, though not as chips: the list gained a topic filter (`?topic=`) and
+an item's breadcrumb names its topics, both under these display names. The rows themselves still
+show no label, so the filter is where a topic is chosen and the breadcrumb is where it is seen.
+
 Introducing a queue label gave labels a lifecycle. `secondthought/needs-topic` must come off once
 applied, and secondthought is the only thing that takes it off. Leaving an undecidable item in the
 queue — one with no body, or a personal record outside the topic axis — would keep the queue from

@@ -6,6 +6,7 @@ import localFont from "next/font/local"
 import { ViewTransitions } from "next-view-transitions"
 
 import { getAllPublishedItems } from "@/lib/github"
+import { TOPIC_FROM_URL_SCRIPT } from "@/lib/topic-filter"
 import { cn } from "@/lib/utils"
 import { SearchProvider } from "@/components/search-palette"
 
@@ -50,8 +51,10 @@ export default async function RootLayout({
 
   return (
     <ViewTransitions>
-      <html lang="ko">
+      {/* `TOPIC_FROM_URL_SCRIPT` may set `data-topic` here before hydration. */}
+      <html lang="ko" suppressHydrationWarning>
         <body className={cn("antialiased", pretendard.variable, geistMono.variable)}>
+          <script dangerouslySetInnerHTML={{ __html: TOPIC_FROM_URL_SCRIPT }} />
           <SearchProvider items={paletteItems}>
             <div className="bg-background text-foreground flex min-h-screen flex-col justify-between p-8 pt-0 pb-0 md:pt-8">
               <main className="mx-auto w-full max-w-[60ch]">{children}</main>

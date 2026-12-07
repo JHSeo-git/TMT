@@ -193,5 +193,6 @@ export async function getIssueByNo(issueNo: number) {
       totalCount: issue.comments,
     },
     issueUrl: issue.html_url,
+    topics: labels.map((label) => label.name).filter(isTopicLabel),
   }
 }

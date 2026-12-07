@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import defaultComponents from "fumadocs-ui/mdx"
@@ -5,6 +6,7 @@ import { SquarePen } from "lucide-react"
 import { Link } from "next-view-transitions"
 
 import { getAllPublishedItems, getIssueByNo } from "@/lib/github"
+import { isKnownTopic, topicDisplayName, topicSlug } from "@/lib/labels"
 import { compiler, components } from "@/components/mdx-remote"
 import { TocRail } from "@/components/toc"
 
@@ -60,6 +62,8 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function IssuePage({ params }: PageProps) {
   const response = await loadIssue(params)
 
+  const topics = response.topics.filter(isKnownTopic)
+
   const { body: MdxContent, toc } = await compiler.compile({
     source: response.body ?? "",
     filePath: response.issueUrl,
@@ -71,9 +75,23 @@ export default async function IssuePage({ params }: PageProps) {
 
       <article className="markdown-body prose my-10">
         <h1 className="not-prose mt-2 scroll-m-20 text-xl font-bold">{response.title}</h1>
-        <Link href=".." className="not-prose text-link text-sm font-medium">
-          TMT
-        </Link>
+        <div className="not-prose flex flex-wrap items-baseline gap-x-1.5 text-sm">
+          <Link href=".." className="text-link font-medium">
+            TMT
+          </Link>
+          {topics.length > 0 && <span className="text-foreground/25">/</span>}
+          {topics.map((label, index) => (
+            <Fragment key={label}>
+              {index > 0 && <span className="text-foreground/25">·</span>}
+              <Link
+                href={`/?topic=${topicSlug(label)}`}
+                className="text-foreground/50 hover:text-foreground transition-colors hover:transition-none"
+              >
+                {topicDisplayName(label)}
+              </Link>
+            </Fragment>
+          ))}
+        </div>
         <div className="flex flex-row flex-wrap gap-2 py-4">
           <MarkdownCopyButton markdown={response.body ?? ""} className="text-xs" />
           <UrlShareButton className="text-xs" />
