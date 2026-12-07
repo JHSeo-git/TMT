@@ -20,15 +20,12 @@ export const QUEUE_LABEL = "secondthought/needs-topic"
 export const SKIP_LABEL = "secondthought/skipped"
 
 /**
- * Topic labels and the name each would be shown under.
+ * Topic labels and the name each is shown under.
  *
  * This object is the single source of truth for which topics exist: its keys drive `TOPIC_LABELS`,
  * the `TopicLabel` type, and `isKnownTopic`, so adding a topic here carries the classification
- * script's validation along with it.
- *
- * The values are kept but nothing reads them right now — the list page dropped its label chips, so
- * the site renders no label at all. They are the intended presentation if labels return to the UI,
- * which is why `agent-tools` carries a form that reads as prose rather than its slug.
+ * script's validation along with it. The values are what the list's topic filter and an item's
+ * breadcrumb show, which is why `agent-tools` carries a form that reads as prose.
  */
 const TOPIC_DISPLAY_NAMES = {
   "topic/agents": "agents",
@@ -54,4 +51,14 @@ export function isTopicLabel(name: string | undefined): name is string {
 /** Whether the label is one of the topics defined above. Used to validate before applying. */
 export function isKnownTopic(name: string): name is TopicLabel {
   return name in TOPIC_DISPLAY_NAMES
+}
+
+/** The name a topic is shown under. */
+export function topicDisplayName(label: TopicLabel): string {
+  return TOPIC_DISPLAY_NAMES[label]
+}
+
+/** The topic's form in a URL: `topic/agent-tools` becomes `agent-tools`, as in `/?topic=agent-tools`. */
+export function topicSlug(label: TopicLabel): string {
+  return label.slice(TOPIC_LABEL_PREFIX.length)
 }

@@ -1,12 +1,18 @@
+import { Suspense } from "react"
 import { Link } from "next-view-transitions"
 
 import { config, getAllPublishedItems, type Item } from "@/lib/github"
+import { isKnownTopic, TOPIC_LABELS, topicDisplayName, topicSlug } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { SearchTrigger } from "@/components/search-palette"
+import { TopicFilter, type TopicOption } from "@/components/topic-filter"
+
+const LIST_ID = "archive"
 
 export default async function Page() {
   const items = await getAllPublishedItems()
+  const topics = topicOptions(items)
 
   return (
     <>
@@ -24,7 +30,12 @@ export default async function Page() {
           </a>
         </div>
       </div>
-      <article>
+      {/* `useSearchParams` makes the filter client-only on a static page; the box holds its line. */}
+      <Suspense fallback={<div className="mt-6 h-4" />}>
+        <TopicFilter topics={topics} total={items.length} listId={LIST_ID} />
+      </Suspense>
+      <style>{topicFilterCss(topics)}</style>
+      <article id={LIST_ID}>
         {groupByYear(items).map(([year, yearItems]) => (
           <section key={year} className="mt-8">
             <h2 className="text-foreground/40 border-border m-0 border-b pb-1 text-xs font-medium tracking-widest tabular-nums">
@@ -32,7 +43,7 @@ export default async function Page() {
             </h2>
             <ul className="mt-2">
               {yearItems.map((item) => (
-                <li key={item.id}>
+                <li key={item.id} data-topics={itemTopicSlugs(item)}>
                   <Link href={`/i/${item.number}`} className="group flex items-center gap-1 py-1.5">
                     <span className="text-sm text-slate-700 group-hover:text-slate-900">
                       {item.title}
@@ -50,6 +61,35 @@ export default async function Page() {
       </article>
     </>
   )
+}
+
+/** Topics that carry at least one item, the largest first. */
+function topicOptions(items: Item[]): TopicOption[] {
+  return TOPIC_LABELS.map((label) => ({
+    slug: topicSlug(label),
+    name: topicDisplayName(label),
+    count: items.filter((item) => item.topics.includes(label)).length,
+  }))
+    .filter((topic) => topic.count > 0)
+    .sort((a, b) => b.count - a.count)
+}
+
+function itemTopicSlugs(item: Item): string {
+  return item.topics.filter(isKnownTopic).map(topicSlug).join(" ")
+}
+
+/**
+ * With `data-topic` set on the list, hides the rows without that topic and the years left empty.
+ * Generated per topic because CSS cannot compare an attribute against another one.
+ */
+function topicFilterCss(topics: TopicOption[]): string {
+  return topics
+    .map(
+      ({ slug }) =>
+        `#${LIST_ID}[data-topic="${slug}"] li:not([data-topics~="${slug}"]),` +
+        `#${LIST_ID}[data-topic="${slug}"] section:not(:has(li[data-topics~="${slug}"])){display:none}`
+    )
+    .join("")
 }
 
 /** Items arrive newest first, so grouping in encounter order already yields years descending. */
