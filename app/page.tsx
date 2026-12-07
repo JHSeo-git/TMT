@@ -7,7 +7,7 @@ import { TOPIC_FILTER_CSS, TOPIC_LIST_ID } from "@/lib/topic-filter"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { SearchTrigger } from "@/components/search-palette"
-import { TopicFilter, type TopicOption } from "@/components/topic-filter"
+import { TopicFilter, TopicFilterPlaceholder, type TopicOption } from "@/components/topic-filter"
 
 export default async function Page() {
   const items = await getAllPublishedItems()
@@ -29,8 +29,8 @@ export default async function Page() {
           </a>
         </div>
       </div>
-      {/* `useSearchParams` makes the filter client-only on a static page; the box holds its line. */}
-      <Suspense fallback={<div className="mt-6 h-4" />}>
+      {/* The filter renders only after hydration (it reads `?topic=`); the placeholder holds its line. */}
+      <Suspense fallback={<TopicFilterPlaceholder />}>
         <TopicFilter topics={topics} />
       </Suspense>
       <style>{TOPIC_FILTER_CSS}</style>

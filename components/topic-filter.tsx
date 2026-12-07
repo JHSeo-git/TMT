@@ -26,7 +26,28 @@ const ALL: TopicOption = { slug: "", name: "all" }
  * `lib/topic-filter.ts`), so this component only reads `?topic=` and mirrors it there. That keeps the list
  * out of the client bundle and the page static.
  */
-export function TopicFilter({ topics }: TopicFilterProps) {
+export function TopicFilter(props: TopicFilterProps) {
+  // `?topic=` is only known in the browser. The root layout's `force-static` prerenders this with
+  // empty search params, and hydration never corrects a mismatched attribute, so rendering the
+  // line from them would leave `all` marked active on a filtered link. Hold its space until
+  // hydration and render from the real URL after.
+  const hydrated = React.useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false
+  )
+
+  return hydrated ? <TopicFilterLine {...props} /> : <TopicFilterPlaceholder />
+}
+
+/** The line's footprint before hydration, so nothing below it moves when it appears. */
+export function TopicFilterPlaceholder() {
+  return <div className="mt-6 h-4" />
+}
+
+const noSubscription = () => () => {}
+
+function TopicFilterLine({ topics }: TopicFilterProps) {
   const searchParams = useSearchParams()
   const requested = searchParams.get("topic") ?? ""
   const active = topics.some((topic) => topic.slug === requested) ? requested : ""
