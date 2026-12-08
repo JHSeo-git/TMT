@@ -5,7 +5,7 @@ import type { Metadata } from "next"
 import localFont from "next/font/local"
 import { ViewTransitions } from "next-view-transitions"
 
-import { getAllPublishedItems } from "@/lib/github"
+import paletteItems from "@/lib/palette-items.generated.json"
 import { TOPIC_FROM_URL_SCRIPT } from "@/lib/topic-filter"
 import { cn } from "@/lib/utils"
 import { SearchProvider } from "@/components/search-palette"
@@ -40,15 +40,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  // Trimmed to what the palette's title search needs — a number and a title, nothing else. That
-  // costs a few KB gzipped on every page, and `getAllPublishedItems` memoises, so a build does not
-  // refetch this per route.
-  const items = await getAllPublishedItems()
-  const paletteItems = items.map((item) => ({
-    number: item.number,
-    title: item.title,
-  }))
-
+  // Trimmed to what the palette's title search needs — a number and a title, nothing else. It costs
+  // a few KB gzipped on every page. It comes from the file the build writes rather than from
+  // GitHub, because an item page rendered on demand renders this layout too and cannot afford to
+  // refetch the whole list (see `scripts/generate-search-index.ts`).
   return (
     <ViewTransitions>
       {/* `TOPIC_FROM_URL_SCRIPT` may set `data-topic` here before hydration. */}

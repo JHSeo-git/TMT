@@ -4,6 +4,10 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-09 - Unbuilt item numbers answer 404 again
+
+- An item number outside the build, unpublished or nonexistent, timed out with a 504 instead of answering 404, and an item published after the last build could fail the same way. Rendering it on demand ran the root layout, which fetched every published item from GitHub for the search palette; since GitHub responses left the Data Cache that is five pages fetched fresh each time, and on a slow day they and the cold start passed the 10-second function limit. The palette's numbers and titles are now written to `lib/palette-items.generated.json` alongside the search index before `next build`, and the layout reads that, so an on-demand render makes only the one single-item request.
+
 ## 2026-12-07 - A filtered link marks its own topic
 
 - Opening a filtered link such as `/?topic=agent-tools` filtered the rows but marked `all` as the chosen topic. The root layout's `force-static`, added the same day to keep GitHub responses out of the Data Cache, also made the filter prerender with empty search params, so the static HTML carried `all` as active, and hydration does not correct a mismatched attribute. The filter now renders only after hydration, from the real URL, in a placeholder of the same height until then; the rows were never affected because a script filters them before they parse.

@@ -12,6 +12,11 @@
  * regenerates an existing file, which is what `bun run search-index --force` in the `build` script
  * does; without it an existing file is left alone, so starting the dev server does not spend four
  * seconds on GitHub every time. Delete the file or pass the flag to refresh it by hand.
+ *
+ * It also writes `lib/palette-items.generated.json`, every published item's number and title, from
+ * the same fetch. The root layout reads that for the search palette instead of asking GitHub: an
+ * item page rendered on demand renders the layout too, and refetching the whole list there (five
+ * pages of bodies, ~9s at GitHub's slower moments) ran past Vercel's 10s limit.
  */
 import { mkdir, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -20,6 +25,7 @@ import { structure, type StructuredData } from "fumadocs-core/mdx-plugins/remark
 import { getAllPublishedItems, type Item } from "@/lib/github"
 
 const OUT = path.join(process.cwd(), "lib", "search-index.generated.json")
+const PALETTE_OUT = path.join(process.cwd(), "lib", "palette-items.generated.json")
 
 /**
  * Drops the noise `structure()` leaves behind, all of it observed in its output rather than guessed
@@ -91,7 +97,7 @@ async function exists(file: string) {
 
 const force = process.argv.includes("--force")
 
-if (!force && (await exists(OUT))) {
+if (!force && (await exists(OUT)) && (await exists(PALETTE_OUT))) {
   console.log(`search index: ${path.relative(process.cwd(), OUT)} exists, leaving it alone`)
   process.exit(0)
 }
@@ -112,6 +118,11 @@ if (entries.length === 0) {
 const json = JSON.stringify(entries)
 await mkdir(path.dirname(OUT), { recursive: true })
 await writeFile(OUT, json, "utf8")
+await writeFile(
+  PALETTE_OUT,
+  JSON.stringify(items.map((item) => ({ number: item.number, title: item.title }))),
+  "utf8"
+)
 
 const chunks = entries.reduce((total, entry) => total + entry.structuredData.contents.length, 0)
 console.log(
