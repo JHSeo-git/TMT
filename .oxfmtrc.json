@@ -1,0 +1,97 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "endOfLine": "lf",
+  "semi": false,
+  "singleQuote": false,
+  "printWidth": 100,
+  "tabWidth": 2,
+  "trailingComma": "es5",
+  "sortImports": {
+    "newlinesBetween": false,
+    "customGroups": [
+      {
+        "groupName": "react",
+        "elementNamePattern": ["react", "react/**"]
+      },
+      {
+        "groupName": "next",
+        "elementNamePattern": ["next", "next/**"]
+      },
+      {
+        "groupName": "workspace",
+        "elementNamePattern": ["@workspace/**"]
+      },
+      {
+        "groupName": "alias-types",
+        "elementNamePattern": ["types", "@/types/**"]
+      },
+      {
+        "groupName": "alias-config",
+        "elementNamePattern": ["@/config/**"]
+      },
+      {
+        "groupName": "alias-lib",
+        "elementNamePattern": ["@/lib/**"]
+      },
+      {
+        "groupName": "alias-hooks",
+        "elementNamePattern": ["@/hooks/**"]
+      },
+      {
+        "groupName": "alias-components-ui",
+        "elementNamePattern": ["@/components/ui/**"]
+      },
+      {
+        "groupName": "alias-components",
+        "elementNamePattern": ["@/components/**"]
+      },
+      {
+        "groupName": "alias-registry",
+        "elementNamePattern": ["@/registry/**"]
+      },
+      {
+        "groupName": "alias-styles",
+        "elementNamePattern": ["@/styles/**"]
+      },
+      {
+        "groupName": "alias-app",
+        "elementNamePattern": ["@/app/**"]
+      }
+    ],
+    "groups": [
+      ["side_effect", "side_effect_style"],
+      {
+        "newlinesBetween": true
+      },
+      "builtin",
+      "react",
+      "next",
+      ["external", "internal", "subpath", "unknown"],
+      {
+        "newlinesBetween": true
+      },
+      "workspace",
+      {
+        "newlinesBetween": true
+      },
+      "alias-types",
+      "alias-config",
+      "alias-lib",
+      "alias-hooks",
+      "alias-components-ui",
+      "alias-components",
+      "alias-registry",
+      "alias-styles",
+      "alias-app",
+      {
+        "newlinesBetween": true
+      },
+      ["parent", "sibling", "index"]
+    ]
+  },
+  "sortPackageJson": {},
+  "sortTailwindcss": {
+    "functions": ["clsx", "cn"]
+  },
+  "ignorePatterns": ["node_modules", "dist", "build", "lib/search-index.generated.json"]
+}

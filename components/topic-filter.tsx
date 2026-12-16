@@ -201,7 +201,7 @@ function useWrapped(rowRef: React.RefObject<HTMLDivElement | null>, active: stri
     }
 
     update()
-    document.fonts.ready.then(update)
+    void document.fonts.ready.then(update)
     const observer = new ResizeObserver(update)
     observer.observe(row)
     return () => observer.disconnect()

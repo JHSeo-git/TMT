@@ -9,7 +9,7 @@ export function useCopyButton(
   const callbackRef = useRef(onCopy)
   const timeoutRef = useRef<number | null>(null)
 
-  // eslint-disable-next-line react-hooks/refs
+  // oxlint-disable-next-line react/refs
   callbackRef.current = onCopy
 
   const onClick: MouseEventHandler = useCallback(() => {

@@ -11,10 +11,10 @@
   "scripts": {
     "build": "bun run search-index --force && next build",
     "dev": "bun run search-index && next dev --turbopack",
-    "format:check": "prettier --check \"**/*.{ts,tsx,mdx,json}\" --cache",
-    "format:write": "prettier --write \"**/*.{ts,tsx,mdx,json}\" --cache",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "format:check": "oxfmt --check \"**/*.{ts,tsx,mdx,json}\"",
+    "format:write": "oxfmt \"**/*.{ts,tsx,mdx,json}\"",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
     "search-index": "bun run scripts/generate-search-index.ts",
     "start": "next start",
     "upload": "bun run scripts/upload.ts"
@@ -43,19 +43,15 @@
     "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
-    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/hast": "^3.0.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.5.2",
-    "eslint-config-prettier": "^10.2.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.0.2009",
     "postcss": "^8.5.35",
-    "prettier": "^3.10.3",
-    "prettier-plugin-packagejson": "^3.1.0",
-    "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.5",
     "tw-animate-css": "^1.5.0",
     "typescript": "^6.0.3"

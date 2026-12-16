@@ -4,6 +4,13 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-16 - oxlint and oxfmt replace ESLint and Prettier
+
+- `bun run lint` runs oxlint 1.98.0 with type-aware rules through `oxlint-tsgolint`, and `bun run format:check` and `format:write` run oxfmt 0.83.0 over the same `ts`, `tsx`, `mdx`, and `json` files. ESLint, `eslint-config-next`, `eslint-config-prettier`, Prettier and its three plugins leave the tree, 243 packages with them, and nothing installed asks for `typescript` or `eslint` as a peer any more.
+- 78 of the 85 ESLint rules carry over with their severities and options; the other seven have no oxlint equivalent or no use here, and `typescript/no-deprecated` stands in for `react/no-deprecated`. oxlint's correctness category is on as well, which found one `fonts.ready` promise left floating in the topic filter, now marked `void`, and a11y warnings on the MDX element overrides and item videos, silenced where they fire: the overrides pass children through props, and none of the 60 videos in published items has a caption track.
+- oxfmt formats every existing file exactly as Prettier did. The import order from `@ianvs/prettier-plugin-sort-imports` is written out as `sortImports` groups; one difference remains, that a side-effect import written below other imports now moves to the top instead of staying in place.
+- `lint` takes about 0.3 seconds instead of 1.2, and `format:check` 0.18 seconds instead of 0.46 uncached.
+
 ## 2026-12-16 - Fumadocs 17
 
 - Updated `fumadocs-core` and `fumadocs-ui` to 17.0.1; `@fumadocs/mdx-remote` 1.5.6 already supports 17. Fumadocs UI now runs on Base UI, so 18 of the 34 Radix packages leave the tree and the 16 left are `cmdk`'s; Shiki is gone too, replaced by Highlights, which keeps the same themes and `--shiki-*` colour variables but tokenizes some code differently, so a few tokens such as object keys and commas change colour.

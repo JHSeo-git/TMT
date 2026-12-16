@@ -27,6 +27,8 @@ function getVideoMimeType(src: string): string {
   return mimeTypes[extension ?? ""] ?? "video/mp4"
 }
 
+// Element overrides receive their children through `props`, which these a11y rules cannot see.
+// oxlint-disable jsx-a11y/heading-has-content, jsx-a11y/anchor-has-content
 export const components = {
   h1: ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h1 className={cn("mt-2 scroll-m-20 text-2xl font-bold", className)} {...props} />
@@ -103,7 +105,7 @@ export const components = {
   }: React.ImgHTMLAttributes<HTMLImageElement>) => {
     return (
       <Zoom wrapElement="span">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {/* oxlint-disable-next-line nextjs/no-img-element */}
         <img className={cn(className)} alt={alt} src={src} loading={loading} {...props} />
       </Zoom>
     )
@@ -119,6 +121,8 @@ export const components = {
     ...props
   }: React.VideoHTMLAttributes<HTMLVideoElement>) => {
     return (
+      // Item videos are muted by default and none of them has a caption track.
+      // oxlint-disable-next-line jsx-a11y/media-has-caption
       <video
         className={cn(
           "relative left-1/2 my-4 block h-auto w-screen -translate-x-1/2 rounded-md border",
@@ -148,6 +152,7 @@ export const components = {
   ),
   Tweet: (props: React.ComponentProps<typeof ReactTweet>) => <ReactTweet {...props} />,
 }
+// oxlint-enable jsx-a11y/heading-has-content, jsx-a11y/anchor-has-content
 
 export const compiler = createCompiler({
   rehypeCodeOptions,
