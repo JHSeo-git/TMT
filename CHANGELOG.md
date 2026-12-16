@@ -4,6 +4,11 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-16 - Dependencies move to their latest compatible stable versions
+
+- Updated Next.js and its ESLint config to 16.5.2, clearing the eight advisories in the 2026-12-15 Next.js security release, along with Fumadocs 16.20.6, `@fumadocs/mdx-remote` 1.5.6, `lucide-react` 1.92.0, `shadcn` 4.24.1, Prettier 3.10.3, PostCSS 8.5.35, `eslint-config-prettier` 10.2.0, and `tw-animate-css` 1.5.0.
+- Kept Fumadocs 16, ESLint 9, TypeScript 6.0, and KaTeX 0.16: Fumadocs 17 replaces `useDocsSearch` and its result shape, which the search palette is built on; the React, import, and jsx-a11y ESLint plugins still stop at ESLint 9; `typescript-eslint` and `eslint-config-next` require TypeScript below 6.1; and `rehype-katex` still depends on KaTeX 0.16.
+
 ## 2026-12-09 - Unbuilt item numbers answer 404 again
 
 - An item number outside the build, unpublished or nonexistent, timed out with a 504 instead of answering 404, and an item published after the last build could fail the same way. Rendering it on demand ran the root layout, which fetched every published item from GitHub for the search palette; since GitHub responses left the Data Cache that is five pages fetched fresh each time, and on a slow day they and the cold start passed the 10-second function limit. The palette's numbers and titles are now written to `lib/palette-items.generated.json` alongside the search index before `next build`, and the layout reads that, so an on-demand render makes only the one single-item request.
