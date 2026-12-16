@@ -259,6 +259,7 @@ async function cmdShow(issueArg: string | undefined, charsArg: string | undefine
     .join(", ")
 
   // Slice by code point so multi-byte characters and emoji never split mid-character.
+  // oxlint-disable-next-line typescript/no-misused-spread -- code points are the intended unit here
   const body = [...(data.body ?? "")].slice(0, chars).join("")
   console.log(`#${data.number} ${data.title}\nlabels: ${labels}\n---\n${body}`)
 }
