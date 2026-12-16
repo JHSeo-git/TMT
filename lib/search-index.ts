@@ -1,23 +1,14 @@
+import type { SortedResult } from "fumadocs-core/search"
+
 import entries from "./search-index.generated.json"
 
 /**
- * A single searchable row: an item's heading, or a chunk of its text.
- *
- * The shape matches fumadocs' `SortedResult`, which is what its fetch client expects back from
- * `/api/search`. Keeping the wire format lets `useDocsSearch` stay exactly as it was.
+ * A single searchable row: an item's heading, or a chunk of its text. `SortedResult` is what
+ * fumadocs' `useFetchSearch` expects back from `/api/search`.
  */
-export interface SearchHit {
-  id: string
-  url: string
-  type: "heading" | "text"
-  content: string
-}
+type SearchHit = SortedResult & { type: "heading" | "text" }
 
-interface Row {
-  id: string
-  url: string
-  type: "heading" | "text"
-  content: string
+interface Row extends SearchHit {
   /** Lowercased once, at module load, so a query never lowercases 17,000 strings again. */
   haystack: string
 }
@@ -55,6 +46,8 @@ const rows: Row[] = entries.flatMap((entry) => {
       url: `${entry.url}${anchor}`,
       type: "text",
       content: chunk.content,
+      // A table records one chunk per row; this names the table so the client can group them.
+      table: "table" in chunk ? chunk.table : undefined,
       haystack: chunk.content.toLowerCase(),
     })
   }
@@ -64,18 +57,6 @@ const rows: Row[] = entries.flatMap((entry) => {
 
 /** How many hits to answer with. The palette renders eight after its own de-duplication. */
 const MAX_HITS = 32
-
-/** Wraps each matched run in `<mark>`, which is the highlighting fumadocs used to emit. */
-function highlight(content: string, terms: string[]): string {
-  let marked = content
-
-  for (const term of terms) {
-    const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi")
-    marked = marked.replace(pattern, (match) => `<mark>${match}</mark>`)
-  }
-
-  return marked
-}
 
 /**
  * Rows holding every term, newest item first.
@@ -105,12 +86,8 @@ export function searchArchive(query: string): SearchHit[] {
     }
 
     seen.add(row.content)
-    hits.push({
-      id: row.id,
-      url: row.url,
-      type: row.type,
-      content: highlight(row.content, terms),
-    })
+    // Content goes out as indexed, without `<mark>`: the palette highlights matches itself.
+    hits.push({ id: row.id, url: row.url, type: row.type, content: row.content, table: row.table })
 
     if (hits.length === MAX_HITS) {
       break

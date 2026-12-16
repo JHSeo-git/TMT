@@ -177,6 +177,13 @@ pre {
   scrollbar-width: none;
 }
 
+/* Matches in the search palette's body results, registered by fumadocs' `useHighlightQuery`. A
+   highlight can only recolour text, not change its weight, so the match reads against the muted
+   row by colour alone. */
+::highlight(fd-search) {
+  color: var(--color-foreground);
+}
+
 /* Remove Safari input shadow on mobile */
 input[type="text"],
 input[type="email"] {

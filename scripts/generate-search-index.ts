@@ -29,10 +29,10 @@ const PALETTE_OUT = path.join(process.cwd(), "lib", "palette-items.generated.jso
 
 /**
  * Drops the noise `structure()` leaves behind, all of it observed in its output rather than guessed
- * at: a GFM table is shredded into one chunk per cell, so a three-column table contributes chunks
- * reading `방식`, `오버헤드`, `격리`, and a blockquote keeps its `>` marker inside the text.
- * Single-token chunks are therefore dropped and a leading `>` is stripped. shadcn's own command
- * menu applies the same single-token filter, and tables are why.
+ * at. Single-token chunks say nothing on their own, and shadcn's command menu applies the same
+ * filter. A blockquote keeps its `>` marker, which is stripped. And an embedded video is a chunk
+ * holding only its `<video>` tag: the palette renders chunks as Markdown, where that is an empty
+ * row, so a chunk with no text outside its tags is dropped.
  */
 function clean(data: StructuredData): StructuredData {
   const seen = new Set<string>()
@@ -43,6 +43,10 @@ function clean(data: StructuredData): StructuredData {
       .map((content) => ({ ...content, content: content.content.replace(/^>\s*/, "").trim() }))
       .filter((content) => {
         if (content.content.split(/\s+/).length <= 1) {
+          return false
+        }
+
+        if (content.content.replace(/<[^>]*>/g, "").trim() === "") {
           return false
         }
 
