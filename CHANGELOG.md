@@ -4,6 +4,13 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-16 - Fumadocs 17
+
+- Updated `fumadocs-core` and `fumadocs-ui` to 17.0.1; `@fumadocs/mdx-remote` 1.5.6 already supports 17. Fumadocs UI now runs on Base UI, so 18 of the 34 Radix packages leave the tree and the 16 left are `cmdk`'s; Shiki is gone too, replaced by Highlights, which keeps the same themes and `--shiki-*` colour variables but tokenizes some code differently, so a few tokens such as object keys and commas change colour.
+- The search palette moves from the removed `useDocsSearch` to `useFetchSearch`. Body results now render as Markdown rather than raw text, so `**`, backticks, and table pipes no longer show: a table row shows its own cells joined by `·` without the header it repeats. Matches are highlighted with the CSS Custom Highlight API instead of `<mark>`, which lifts them to the foreground colour but can no longer make them medium weight.
+- `/api/search` returns chunks as indexed, without `<mark>`, and passes on each table row's `table` id. The search index drops the 54 chunks that held nothing but a `<video>` tag, which matched only on their URLs.
+- The spinner in the search field now shows from the keystroke until results arrive, instead of only once the request was out.
+
 ## 2026-12-16 - Dependencies move to their latest compatible stable versions
 
 - Updated Next.js and its ESLint config to 16.5.2, clearing the eight advisories in the 2026-12-15 Next.js security release, along with Fumadocs 16.20.6, `@fumadocs/mdx-remote` 1.5.6, `lucide-react` 1.92.0, `shadcn` 4.24.1, Prettier 3.10.3, PostCSS 8.5.35, `eslint-config-prettier` 10.2.0, and `tw-animate-css` 1.5.0.

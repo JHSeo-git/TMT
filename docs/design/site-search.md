@@ -42,13 +42,14 @@ fetches rather than one, and still nowhere near the hourly limit of 5,000. The a
 7KB on every page ever becomes the thing to cut, is a generated static JSON the palette fetches
 when it first opens, which trades an instant first tier on first open for zero page weight.
 
-The second tier is `useDocsSearch({ type: "fetch", delayMs: 200 })` against `/api/search`. The
-hook keeps the typed value in `search` and debounces only the request behind it, so titles filter
-on the keystroke while the round trip waits — wrapping it in an effect and a timer of one's own
-just adds a second debounce on top. Results arrive as `SortedResult` — `type` is `page`, `heading`,
-or `text`, `content` carries its own `<mark />` highlighting as Markdown, and `url` already
-includes the heading anchor. `FetchOptions` takes a `cache` map, so retyping a query costs no round
-trip.
+The second tier is `useFetchSearch({ delayMs: 200 })` against `/api/search`. The hook keeps the
+typed value in `search` and debounces only the request behind it, so titles filter on the
+keystroke while the round trip waits — wrapping it in an effect and a timer of one's own just adds
+a second debounce on top. The route answers with `SortedResult`s — `type` is `page`, `heading`, or
+`text`, `content` is the chunk's Markdown as indexed, and `url` already includes the heading
+anchor. The hook parses that Markdown in the browser and hands back `data.items`: records carrying
+`hastContent`, with the rows of one table grouped into a `table` item. It caches responses by URL,
+so retyping a query costs no round trip.
 
 The tiers overlap deliberately at the edges. `샌드박스` does not match the title `AI 에이전트
 샌드박싱` by exact filtering, and it would not match under any client-side filter, but Orama's
@@ -77,11 +78,13 @@ come out of github-slugger on both sides, so a result's `#격리-구조` matches
 page's heading rail already renders.
 
 `structure()` needs cleaning up after, for reasons that are visible in its output rather than
-guessed at. A GFM table is shredded into one chunk per cell, so a three-column table contributes
-chunks reading `방식`, `오버헤드`, `격리`; a blockquote keeps its `>` marker inside the text; and a
-fenced code block produces no chunk at all. So single-token `text` chunks are dropped and a leading
-`>` is stripped. This is the same filter shadcn's own command menu applies —
-`content.trim().split(/\s+/).length <= 1` — and the tables are why it exists.
+guessed at. A blockquote keeps its `>` marker inside the text, an embedded video is a chunk holding
+nothing but its `<video>` tag, and a fenced code block produces no chunk at all. So single-token
+`text` chunks are dropped, chunks with no text outside their tags are dropped, and a leading `>` is
+stripped. The single-token filter is the one shadcn's own command menu applies —
+`content.trim().split(/\s+/).length <= 1`. It was written for tables, which fumadocs 16 shredded
+into one chunk per cell; since 16.17 a table records one chunk per row, as a Markdown table of its
+header and that row, and carries a `table` id so the client can group them.
 
 The assembled server is held in a module-scoped promise, so an instance builds it once and
 concurrent requests during those 1.70s share the one build. Assembly refuses to produce an empty
@@ -124,9 +127,10 @@ term rather than any, so `격리 구조` answers with the four chunks carrying b
 several hundred carrying either; ranking a long list of one-term matches is the job the index was
 for, and precision suits looking for a sentence you half remember.
 
-The wire format is unchanged. fumadocs' fetch client asks `/api/search?query=…` for an array of
-`{ id, url, type, content }` with `<mark>` in the content, so `useDocsSearch` keeps its debounce,
-its cache, and its loading flag without knowing any of this happened. Each term is highlighted
+The wire format is fumadocs' own. Its fetch client asks `/api/search?query=…` for an array of
+`{ id, url, type, content, table? }`, so `useFetchSearch` keeps its debounce, its cache, and its
+loading flag without knowing any of this happened. The content goes out without `<mark>`: since
+fumadocs 17 the client highlights matches itself, one range per term, so each term is highlighted
 rather than only the one the engine matched on.
 
 ## The palette
@@ -144,13 +148,11 @@ The palette itself is built on shadcn's `command`. Under this repo's `base-vega`
 that component composes `@base-ui/react/dialog` and `input-group` for its shell, so the rendered
 tree stays on Base UI; the palette engine itself is `cmdk`.
 
-`cmdk` costs less than it looks like it should, which is worth writing down because the opposite
-was assumed while this was being designed. It depends on four Radix packages, and every one of them
-was already in the lockfile: `fumadocs-ui` declares ten Radix dependencies directly,
-`@radix-ui/react-dialog` among them. Installing `command` therefore moved the lockfile by exactly
-one package and left the Radix count where it was, at 34. The previous release's "six packages out,
-one in" was about direct dependencies and stays true — Radix has never actually left this project,
-because the library rendering the item bodies has always brought it.
+`cmdk` depends on four Radix packages. When it was installed every one of them was already in the
+lockfile, because `fumadocs-ui` 16 declared ten Radix dependencies of its own, so `command` moved
+the lockfile by exactly one package. `fumadocs-ui` 17 is built on Base UI and dropped them, taking
+eighteen of the 34 Radix packages out of the tree; the sixteen left are `cmdk`'s and their
+transitive dependencies, so `cmdk` is now the only reason Radix is installed.
 
 ```
 CommandDialog                        ⌘K · Ctrl+K · "/"
@@ -175,8 +177,15 @@ past the newest rows, which `트레이드` catches by returning the 293rd and la
 Nothing is filtered by `cmdk`. Titles are matched here by substring and body results were decided
 by the server, so every row handed over is a keeper and `cmdk` scores nothing. Duplicates are
 folded on the way in: a `page` result repeats what the title group already showed, so it is
-dropped, and repeated identical chunks within one item collapse to the first — the residue of
-shredded table cells.
+dropped, and repeated identical chunks collapse to the first. A `table` item is flattened back into
+its rows, each its own line.
+
+A body row renders the record's parsed `hastContent` through fumadocs' `toJsx`, flattened to one
+inline line: blocks become spans, links become spans because the row is already the link, media
+renders nothing, and a table row drops the header it repeats and joins its cells with `·`, as
+fumadocs' own dialog does. Matches are highlighted with `useHighlightQuery`, which registers ranges
+with the CSS Custom Highlight API under `fd-search` rather than inserting elements, against the
+query the results answered rather than the one in the input.
 
 `⌘K`, `Ctrl+K`, and `/` open it, and all three are ignored while focus sits in an input, textarea,
 select, or contenteditable element. `Escape`, focus return, arrow navigation, and `Enter` belong to
@@ -191,7 +200,9 @@ replacing it with a substring match costs nothing here.
 Styling is the registry component's own, not overridden. Checked against the live component on
 shadcn's docs: rows 32px at 6px/8px padding, list 288px, group heading 12px, container 4px padding
 and 14px radius. Rows are clamped to one line so they all keep that height, and the muted tokens
-carry the contrast that makes a highlighted run read, rather than a colour of their own.
+carry the contrast that makes a highlighted run read: `::highlight(fd-search)` in `globals.css`
+only lifts the match to the foreground colour. A highlight pseudo-element cannot change font
+weight, so the medium weight that `<mark>` used to add is gone.
 
 ## The 100-item ceiling
 

@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { useDocsSearch } from "fumadocs-core/search/client"
+import {
+  useFetchSearch,
+  useHighlightQuery,
+  type SearchResultRecord,
+} from "fumadocs-core/search/client"
+import { toJsx, type Components } from "fumadocs-core/utils/hast-to-jsx"
 import { Loader2Icon, SearchIcon } from "lucide-react"
 import { useTransitionRouter } from "next-view-transitions"
 
@@ -21,12 +26,6 @@ export interface PaletteItem {
   number: number
   title: string
 }
-
-/**
- * A single body result. fumadocs keeps `SortedResult` out of its public subpaths, so the type is
- * read back off the hook rather than imported.
- */
-type BodyRow = Extract<ReturnType<typeof useDocsSearch>["query"]["data"], unknown[]>[number]
 
 /** How many items to show before anything has been typed. All 293 is a wall, not a list. */
 const IDLE_ITEM_COUNT = 10
@@ -64,7 +63,7 @@ export function SearchProvider({
    * titles filter immediately while the body request waits. This is the hook's own debounce; an
    * effect and a second piece of state on top of it would just add another 300ms.
    */
-  const { search, setSearch, query } = useDocsSearch({ type: "fetch", delayMs: 200 })
+  const { search, onSearchChange: setSearch, isLoading, data } = useFetchSearch({ delayMs: 200 })
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -128,14 +127,16 @@ export function SearchProvider({
   }, [items, needle, typing])
 
   const bodyRows = React.useMemo(() => {
-    if (!Array.isArray(query.data)) {
+    if (!data) {
       return []
     }
 
     const seen = new Set<string>()
-    const rows: BodyRow[] = []
+    const rows: SearchResultRecord[] = []
+    // fumadocs groups the rows of one table into a `table` item; here each row is its own line.
+    const records = data.items.flatMap((item) => (item.type === "table" ? item.rows : [item]))
 
-    for (const result of query.data) {
+    for (const result of records) {
       // A `page` result repeats what the title group already showed.
       if (result.type === "page" || seen.has(result.content)) {
         continue
@@ -150,7 +151,7 @@ export function SearchProvider({
     }
 
     return rows
-  }, [query.data])
+  }, [data])
 
   /** Closing always resets the query, so the palette opens on the idle list rather than on the
    * results of whatever was searched for last. */
@@ -168,11 +169,10 @@ export function SearchProvider({
   }
 
   /**
-   * `useDocsSearch` keys its request on the debounced value, so `isLoading` turns true only once
-   * the request is actually out — not while the debounce is still counting. That makes it safe to
-   * show as a spinner rather than a placeholder that flickers on every keystroke.
+   * `isLoading` turns true on the keystroke and stays true through the debounce and the round
+   * trip, so the spinner holds steady while someone types rather than flickering per request.
    */
-  const loading = typing && query.isLoading
+  const loading = typing && isLoading
 
   const openSearch = React.useCallback(() => setOpen(true), [])
 
@@ -226,12 +226,7 @@ export function SearchProvider({
                 <CommandGroup heading="Text">
                   {bodyRows.map((result) => (
                     <CommandItem key={result.id} value={result.id} onSelect={() => go(result.url)}>
-                      {/* The chunk is muted so the matched run reads as the highlight without
-                          needing a colour of its own, and clamped to one line so every row keeps
-                          the 32px height the rest of the list has. */}
-                      <span className="text-muted-foreground line-clamp-1">
-                        <Highlight text={result.content} />
-                      </span>
+                      <BodyText result={result} query={data?.query ?? ""} />
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -306,30 +301,68 @@ function SearchShortcutHint() {
   )
 }
 
-const MARK = /<mark>(.*?)<\/mark>/g
+/** Renders its children and nothing of its own. */
+function Children({ children }: { children?: React.ReactNode }) {
+  return children
+}
 
-/** Renders the `<mark>` markup fumadocs puts inside `content` as elements, never as raw HTML. */
-function Highlight({ text }: { text: string }) {
-  const parts: React.ReactNode[] = []
-  let cursor = 0
+function Nothing() {
+  return null
+}
 
-  for (const match of text.matchAll(MARK)) {
-    if (match.index > cursor) {
-      parts.push(text.slice(cursor, match.index))
-    }
+/**
+ * Flattens a chunk's Markdown into one line of inline text. Blocks become spans so the row clamps
+ * to a single line, links become spans because the row is already the link, and media renders
+ * nothing. A table row arrives as a table with its header; the header repeats on every row of the
+ * table, so only the row's own cells are shown, joined by a dot — the same choice fumadocs' own
+ * dialog makes for a table row.
+ */
+const inlineComponents: Partial<Components> = {
+  a: "span",
+  p: "span",
+  div: "span",
+  blockquote: "span",
+  h1: "span",
+  h2: "span",
+  h3: "span",
+  h4: "span",
+  h5: "span",
+  h6: "span",
+  ul: "span",
+  ol: "span",
+  li: "span",
+  pre: "span",
+  br: () => " ",
+  img: Nothing,
+  video: Nothing,
+  audio: Nothing,
+  iframe: Nothing,
+  table: Children,
+  thead: Nothing,
+  tbody: Children,
+  tr: Children,
+  td: ({ children }) => <span className="not-last:after:content-['_·_']">{children}</span>,
+}
 
-    parts.push(
-      <mark key={match.index} className="text-foreground bg-transparent font-medium">
-        {match[1]}
-      </mark>
-    )
+/**
+ * One body result, rendered from the Markdown fumadocs has already parsed and highlighted with the
+ * CSS Custom Highlight API rather than `<mark>` elements; `::highlight(fd-search)` in
+ * `globals.css` styles the matches. The chunk is muted so the matched run reads as the highlight,
+ * and clamped to one line so every row keeps the 32px height the rest of the list has.
+ *
+ * `query` is the one the results answered, not what is in the input, so a row still on screen
+ * from the previous search keeps the highlights that explain why it is there.
+ */
+function BodyText({ result, query }: { result: SearchResultRecord; query: string }) {
+  const highlightRef = useHighlightQuery(query)
+  const content = React.useMemo(
+    () => toJsx(result.hastContent, { components: inlineComponents }),
+    [result.hastContent]
+  )
 
-    cursor = match.index + match[0].length
-  }
-
-  if (cursor < text.length) {
-    parts.push(text.slice(cursor))
-  }
-
-  return <>{parts}</>
+  return (
+    <span ref={highlightRef} className="text-muted-foreground line-clamp-1">
+      {content}
+    </span>
+  )
 }
