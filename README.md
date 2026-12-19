@@ -12,8 +12,8 @@ _One acronym, too many meanings._
 
 ## Development
 
-Use Node.js 26 LTS (`26.13.0` in `.nvmrc`) and Bun to install dependencies and run scripts.
-`package.json` keeps deployments on the Node.js 26 LTS line.
+Use Node.js 26 LTS (`26.13.0` in `.nvmrc`) and Bun 1.5.0 (`packageManager` in `package.json`) to
+install dependencies and run scripts. `package.json` keeps deployments on the Node.js 26 LTS line.
 
 ```sh
 nvm install

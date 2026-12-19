@@ -4,6 +4,10 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-19 - Bun 1.5.0
+
+- The project now declares Bun 1.5.0 as its package manager through `packageManager` in `package.json`; nothing pinned a Bun version before. `bun.lock` installs under 1.5.0 with `--frozen-lockfile` and a plain `bun install` leaves it byte-for-byte unchanged, so it is not regenerated. None of 1.5.0's breaking changes reach this repo: it has no `bun test` suite, `bun build` or `Bun.serve()` code, and `next build` still runs on Node.js. Vercel installs with the Bun 1 release in its build image and does not read the field.
+
 ## 2026-12-16 - oxlint and oxfmt replace ESLint and Prettier
 
 - `bun run lint` runs oxlint 1.98.0 with type-aware rules through `oxlint-tsgolint`, and `bun run format:check` and `format:write` run oxfmt 0.83.0 over the same `ts`, `tsx`, `mdx`, and `json` files. ESLint, `eslint-config-next`, `eslint-config-prettier`, Prettier and its three plugins leave the tree, 243 packages with them, and nothing installed asks for `typescript` or `eslint` as a peer any more.
