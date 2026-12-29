@@ -35,7 +35,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-medium-image-zoom": "^5.4.9",
-    "react-tweet": "^3.3.1",
     "recma-mdx-html-override": "^1.1.7",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",

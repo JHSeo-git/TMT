@@ -4,6 +4,12 @@ summary: Timeline of changes to the TMT site and its item archive.
 
 # Changelog
 
+## 2026-12-29 - X posts render again
+
+- Every embedded X post showed "Tweet not found": `react-tweet` reads posts from `cdn.syndication.twimg.com`, which now answers 403 for all of them. `<Tweet id="..." />` keeps working in item bodies unchanged, but X's official `widgets.js` now draws the post in the browser, with `dnt` on and in the site's theme. The script loads once, and only when a page has an embed.
+- The server renders a plain link to the post, which stays when the embed cannot appear: no JavaScript, a blocked script, a deleted post. The space of a short post is held while it loads, so text below moves little.
+- `react-tweet` leaves the tree, and `swr` with it.
+
 ## 2026-12-19 - Bun 1.5.0
 
 - The project now declares Bun 1.5.0 as its package manager through `packageManager` in `package.json`; nothing pinned a Bun version before. `bun.lock` installs under 1.5.0 with `--frozen-lockfile` and a plain `bun install` leaves it byte-for-byte unchanged, so it is not regenerated. None of 1.5.0's breaking changes reach this repo: it has no `bun test` suite, `bun build` or `Bun.serve()` code, and `next build` still runs on Node.js. Vercel installs with the Bun 1 release in its build image and does not read the field.
