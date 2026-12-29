@@ -1,6 +1,5 @@
 import { createCompiler } from "@fumadocs/mdx-remote"
 import { remarkImage } from "fumadocs-core/mdx-plugins"
-import { Tweet as ReactTweet } from "react-tweet"
 import recmaMdxHtmlOverride from "recma-mdx-html-override"
 import rehypeKatex from "rehype-katex"
 import remarkMath from "remark-math"
@@ -8,6 +7,7 @@ import remarkMath from "remark-math"
 import { rehypeCodeOptions } from "@/lib/rehype-code-options"
 import { cn } from "@/lib/utils"
 
+import { Tweet } from "./tweet"
 import { Zoom } from "./zoom"
 
 function getVideoMimeType(src: string): string {
@@ -150,7 +150,7 @@ export const components = {
   hr: ({ ...props }: React.HTMLAttributes<HTMLHRElement>) => (
     <hr className="border-t-border mx-auto my-14 w-10 border-t md:my-12" {...props} />
   ),
-  Tweet: (props: React.ComponentProps<typeof ReactTweet>) => <ReactTweet {...props} />,
+  Tweet,
 }
 // oxlint-enable jsx-a11y/heading-has-content, jsx-a11y/anchor-has-content
 
